@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Razer Link Example</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #14171f; --muted: #6b7280; --line: #e3e6eb;
+    --accent: #16a34a; --accent-text: #fff; --focus: #2563eb;
+    --amber: #b45309; --amber-bg: #fef3c7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --green: #15803d; --green-bg: #dcfce7; --red: #b91c1c; --red-bg: #fee2e2; --gray: #4b5563; --gray-bg: #eceef2;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116; --card: #161b22; --text: #e6e8eb; --muted: #8b94a3; --line: #262d38;
+      --accent: #22c55e; --accent-text: #06260f; --focus: #60a5fa;
+      --amber: #fbbf24; --amber-bg: #3a2c0b; --blue: #93c5fd; --blue-bg: #14284a;
+      --green: #4ade80; --green-bg: #0f2e1a; --red: #f87171; --red-bg: #3b1416; --gray: #aab2bf; --gray-bg: #232a34;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .sub { margin: 0 0 24px; color: var(--muted); }
+  h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 32px 0 10px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  form { display: grid; gap: 10px; }
+  label { font-size: 13px; font-weight: 500; color: var(--muted); display: grid; gap: 6px; }
+  input, select, button { font: inherit; border-radius: 8px; }
+  input, select { width: 100%; padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  button { padding: 10px 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 600; cursor: pointer; transition: background-color .15s, opacity .15s; }
+  button:hover { background: var(--gray-bg); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button.primary:hover { opacity: .9; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  #error { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--red-bg); color: var(--red); font-size: 14px; }
+  #error:empty { display: none; }
+
+  #sessions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .card { min-width: 0; }
+  .empty { text-align: center; color: var(--muted); padding: 28px 16px; border: 1px dashed var(--line); border-radius: 12px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--gray-bg); color: var(--gray); }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge.pending { background: var(--amber-bg); color: var(--amber); }
+  .badge.pending::before { animation: pulse 1.2s ease-in-out infinite; }
+  .badge.ready, .badge.confirming { background: var(--blue-bg); color: var(--blue); }
+  .badge.completed, .badge.paid, .badge.confirmed { background: var(--green-bg); color: var(--green); }
+  .badge.failed { background: var(--red-bg); color: var(--red); }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .badge.pending::before { animation: none; } }
+
+  .code { font: 12px var(--mono); color: var(--muted); }
+  .name { font-weight: 600; }
+  .amount { display: flex; gap: 24px; margin: 8px 0 4px; }
+  .amount div { display: grid; }
+  .amount small { color: var(--muted); font-size: 12px; }
+  .amount b { font-size: 20px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .link { margin-top: 12px; font: 12px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+
+  #log { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; font: 12px/1.6 var(--mono); }
+  #log li { display: grid; grid-template-columns: auto auto 1fr; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  #log li:last-child { border-bottom: 0; }
+  #log .t { color: var(--muted); }
+  #log .ok { color: var(--green); }
+  #log .d { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #log:empty::before { content: "Waiting for webhooks..."; display: block; padding: 16px; color: var(--muted); text-align: center; }
+  .logwrap { padding: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Razer Link Example</h1>
+  <p class="sub">Pay with a Razer order link through the 24payseller Agent API. Status updates arrive by signed webhook.</p>
+
+  <form id="f" class="card">
+    <label>Product <select id="product"></select></label>
+    <label>Razer order link or token <input id="link" placeholder="https://..." autocomplete="off" required></label>
+    <button class="primary">Check link</button>
+  </form>
+  <div id="error" role="alert"></div>
+
+  <h2>Orders</h2>
+  <div id="sessions"></div>
+
+  <h2>Webhook log</h2>
+  <div class="card logwrap"><ul id="log"></ul></div>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
