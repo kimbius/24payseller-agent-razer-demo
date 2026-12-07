@@ -49,14 +49,14 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> pending: check link
-    pending --> ready: razer.session.ready
-    pending --> failed: razer.session.failed
-    ready --> processing: confirm (balance charged)
+    pending --> ready: session ready webhook
+    pending --> failed: session failed webhook
+    ready --> processing: confirm, balance charged
     ready --> failed: expired
-    failed --> pending: re-check (not LINK_REJECTED)
-    processing --> completed: order.completed
-    processing --> failed: order.failed
-    processing --> refunded: order.refunded
+    failed --> pending: re-check unless LINK_REJECTED
+    processing --> completed: order completed webhook
+    processing --> failed: order failed webhook
+    processing --> refunded: order refunded webhook
     completed --> [*]
     refunded --> [*]
 ```
@@ -65,15 +65,15 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    A([POST /webhook]) --> B{"|now - t| <= 300s?"}
+    A([Webhook request]) --> B{"Timestamp within 300s?"}
     B -- no --> X[401]
-    B -- yes --> C{"Any v1 matches<br/>any public key?"}
+    B -- yes --> C{"Any v1 matches any public key?"}
     C -- no --> D[Refetch signing keys once]
     D --> E{Match now?}
     E -- no --> X
     E -- yes --> F
     C -- yes --> F{X-Webhook-Id seen?}
-    F -- yes --> OK[200, ignore]
+    F -- yes --> OK[200 and ignore]
     F -- no --> G[Parse JSON and update state]
     G --> H[Mark id as seen]
     H --> OK2[200]
